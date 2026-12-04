@@ -253,14 +253,15 @@ def main():
         page.locator(".tab",has_text="Fashion").click()
         settle(page,700)
         check("fashion route",page.evaluate("location.hash")=="#/fashion")
+        page.wait_for_selector(".port.ready canvas")
         for i in [0,1,2,3,2,1,0]:
-            page.evaluate(f"scrollTo(0,{i}*innerHeight)")
-            settle(page,180)
+            page.evaluate(f"scrollTo(0,{i}*.6*innerHeight)")
+            settle(page,850)
             check(f"chapter {i}", page.locator(".step").nth(i).get_attribute("aria-current")=="true")
             check(f"plate {i}",page.locator(".plate").nth(i).evaluate("n=>n.naturalWidth>0 && +n.style.opacity===1"))
         page.locator(".lang").click()
         settle(page,300)
-        check("Persian caption",page.locator(".legend h2").inner_text()=="هودی")
+        check("Persian caption",page.locator(".roll [aria-hidden=false]").inner_text()=="هودی")
         page.locator(".lang").click()
         settle(page,400)
 

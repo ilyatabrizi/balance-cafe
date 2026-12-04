@@ -1,63 +1,179 @@
 import {el} from "../util.js";
-import {t} from "../locale.js";
+import {fa,t} from "../locale.js";
 import {logo} from "../ui.js";
 
-// Each viewport of travel advances one plate. Long holds let a swipe
-// settle on a garment. All positions are reversible, including the zoom.
+const clamp=x=>Math.min(1,Math.max(0,x));
+function smooth(x){x=clamp(x);return x*x*(3-2*x)}
+const mix=(a,b,u)=>a+(b-a)*u;
+
+// The macro is also the source of the embroidery on all three garments.
+// Scale about the embroidery, then reveal the surrounding knit at the
+// same coordinates. No second logo or change of focal point mid-zoom.
+function studio(canvas,images){
+  const ctx=canvas.getContext("2d",{alpha:false});
+  if(!ctx)return null;
+  const detail=images[2];
+  const stitch=document.createElement("canvas");
+  const n=detail.naturalWidth;
+  stitch.width=stitch.height=n;
+  const c=stitch.getContext("2d");
+  c.drawImage(detail,0,0,n,n);
+  const pixels=c.getImageData(0,0,n,n);
+  for(let i=0;i<pixels.data.length;i+=4)
+    pixels.data[i+3]=255*smooth((pixels.data[i]-34)/55);
+  c.putImageData(pixels,0,0);
+
+  const soft=document.createElement("canvas");
+  soft.width=soft.height=n;
+  const edge=soft.getContext("2d");
+  edge.drawImage(detail,0,0,n,n);
+  edge.globalCompositeOperation="destination-in";
+  const fade=edge.createRadialGradient(n/2,n/2,n*.31,n/2,n/2,n*.5);
+  fade.addColorStop(0,"black");fade.addColorStop(1,"transparent");
+  edge.fillStyle=fade;edge.fillRect(0,0,n,n);
+
+  return (p,w,h)=>{
+    const d=Math.min(devicePixelRatio,2);
+    if(canvas.width!==Math.round(w*d)||canvas.height!==Math.round(h*d)){
+      canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);
+    }
+    ctx.setTransform(d,0,0,d,0,0);
+    ctx.fillStyle="#fff";ctx.fillRect(0,0,w,h);
+    const unit=Math.min(w*.99,h*.96);
+    function garment(i,offset=0,zoom=0){
+      const base=unit*[1,1.065,0,1.02][i];
+      const fraction=i===3?.069:.09;
+      const chestX=i===3?.58:.61;
+      const chestY=[.355,.31,0,.392][i];
+      const macro=Math.min(w*.91,h*.96);
+      const size=base*(1.20*macro/(fraction*base))**zoom;
+      const badge=size*fraction;
+      const drift=smooth(zoom*2);
+      const x=mix((chestX-.5)*base,0,drift);
+      const y=mix((chestY-.5)*base,0,drift);
+      ctx.save();
+      ctx.translate(w/2+offset*(w+unit)*.53,h/2+unit*.12*offset**2);
+      ctx.rotate(offset*.24);
+      ctx.scale(1-.24*offset**2,1-.18*offset**2);
+      // The studio crop contracts around the detail as it fills the frame.
+      const crop=smooth(zoom/.64);
+      const end=macro;
+      const cw=mix(w,end,crop),ch=mix(h,end,crop);
+      ctx.beginPath();ctx.rect(-cw/2,-ch/2,cw,ch);ctx.clip();
+      if(i!==3&&zoom<.16){
+        ctx.save();
+        ctx.translate(0,unit*.473);
+        ctx.scale(unit*.36,unit*.037);
+        const shadow=ctx.createRadialGradient(0,0,0,0,0,1);
+        shadow.addColorStop(0,"#0002");shadow.addColorStop(1,"#0000");
+        ctx.fillStyle=shadow;ctx.globalAlpha=1-smooth(zoom/.16);
+        ctx.fillRect(-1,-1,2,2);ctx.restore();
+      }
+      ctx.globalCompositeOperation="multiply";
+      ctx.drawImage(images[i],x-chestX*size,y-chestY*size,size,size);
+      ctx.globalCompositeOperation="source-over";
+      if(zoom>.42){
+        // Dissolve the surrounding fabric, keeping its scale and logo fixed.
+        ctx.globalAlpha=smooth((zoom-.42)/.36);
+        ctx.drawImage(soft,x-badge/2,y-badge/2,badge,badge);
+        ctx.globalAlpha=smooth((zoom-.94)/.06);
+        ctx.drawImage(detail,x-badge/2,y-badge/2,badge,badge);
+      }
+      ctx.globalAlpha=1-smooth((zoom-.92)/.08);
+      ctx.drawImage(stitch,x-badge/2,y-badge/2,badge,badge);
+      ctx.restore();
+    }
+    if(p<1){
+      const u=smooth(p),dir=fa?-1:1;
+      garment(0,-dir*u);
+      if(u>0)garment(1,dir*(1-u));
+    }else if(p<=2)garment(1,0,smooth(p-1));
+    else garment(3,0,smooth(3-p));
+  };
+}
+
 export function fashionView(){
-  const names=["The hoodie","The tee","Cotton jersey","On chrome"];
-  const cues=["Scroll to change layers","Scroll into the fabric","Scroll to see the fit","Back to the hoodie"];
+  const names=fa?["هودی","تی‌شرت","گلدوزی","کروم"]:["Hoodie","Tee","Stitch","Chrome"];
+  const details=fa?["شانه افتاده · مشکی","یقه گرد · مشکی","نشان گلدوزی‌شده روی پنبه","تن‌خور آزاد تی‌شرت"]:["Dropped shoulder · Black","Boxy crewneck · Black","Embroidered mark · Cotton jersey","The tee · Relaxed fit"];
   const reduced=matchMedia("(prefers-reduced-motion: reduce)");
   const root=el("section.story");
-  const frames=names.map((name,i)=>el("img.plate.p"+i,{src:"assets/wear/"+i+".webp",alt:name,draggable:"false"}));
-  const move=i=>window.scrollTo({top:i*(root.offsetHeight-stage.offsetHeight)/3,behavior:reduced.matches?"instant":"smooth"});
-  const steps=names.map((name,i)=>el("button.step",{type:"button","aria-label":name,onclick:()=>move(i)},el("i")));
+  const canvas=el("canvas",{"aria-hidden":"true"});
+  const images=names.map((name,i)=>el("img.plate",{src:"assets/wear/"+i+".webp",alt:name,style:{opacity:i?0:1}}));
+  const port=el("div.port",canvas,images);
+  const stops=names.map((_,i)=>el("div.stop",{style:{top:i*60+"svh"}}));
+  const move=i=>window.scrollTo({top:stops[i].offsetTop,behavior:reduced.matches?"instant":"smooth"});
+  const steps=names.map((name,i)=>el("button.step",{type:"button","aria-label":name,onclick:()=>move(i)},"0"+(i+1)));
+  const cursor=el("b");
+  const number=el("span.chapterNo",{dir:"ltr"});
+  const titles=names.map(name=>el("span",name));
+  const heading=el("h2.roll",titles);
+  const caption=el("div.legend",el("div.edition",fa?"مجموعهٔ بالانس":"Balance collection",el("i"),number),heading);
   let current=-1;
-  const title=el("h2"), number=el("small",{dir:"ltr"});
-  const cue=el("button.cue",{onclick:()=>move((current+1)%4)});
-  const caption=el("div.legend",{"aria-live":"polite"},number,title,cue);
-  const stage=el("div.stage",el("div.gallery",frames),logo("wearLogo"),caption,el("div.steps",steps));
-  root.append(stage);
-  function ease(p){
-    const x=Math.min(1,Math.max(0,p));
-    return x*x*(3-2*x);
-  }
-  let raf=0;
-  function draw(){
+  const cue=el("button",{onclick:()=>move((current+1)%4),html:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2v19M4 13l8 8 8-8"/></svg>'});
+  const description=el("p",{"aria-live":"polite"});
+  const trim=el("div.trim",el("div.spec",description,cue),el("div.steps",steps,el("div.track",cursor)));
+  root.append(...stops,el("div.stage",logo("wearLogo"),caption,port,trim));
+
+  let raf=0,last=0,p=null,paint,dead=false,w,h,stride;
+  function frame(now){
     raf=0;
-    const progress=Math.min(3,Math.max(0,3*scrollY/(root.offsetHeight-stage.offsetHeight||1)));
-    const p=reduced.matches?Math.round(progress):progress;
-    const a=ease((p-.13)/.74), b=ease((p-1.14)/.72), c=ease((p-2.16)/.70);
-    // A feathered diagonal wipe exchanges silhouettes. Dive into the knit,
-    // then pull back from the same chest position on the chrome figure.
-    frames[0].style.transform='scale('+(1+.10*a)+') rotate('+(-3*a)+'deg)';
-    frames[0].style.opacity=1-ease((a-.7)/.3);
-    const edge=a*132-16;
-    frames[1].style.maskImage=a===1?'none':'linear-gradient(164deg,#000 '+(edge-15)+'%,transparent '+(edge+15)+'%)';
-    frames[1].style.transform='scale('+(1+.13*(1-a)+6*b*b)+')';
-    frames[1].style.opacity=1-ease((b-.8)/.2);
-    frames[2].style.opacity=ease((b-.28)/.55)*(1-ease((c-.37)/.38));
-    frames[2].style.transform='scale('+(1+.38*b-.32*c)+')';
-    frames[3].style.opacity=ease(c/.55);
-    frames[3].style.transform='scale('+(1+5*(1-c)**3)+')';
+    const target=3*clamp(scrollY/(3*stride));
+    const dt=Math.min(32,now-last);last=now;
+    if(p===null||reduced.matches)p=Math.round(target);
+    else {
+      const diff=target-p;
+      p+=Math.sign(diff)*Math.min(Math.abs(diff)*(1-Math.exp(-dt/72)),dt/475);
+      if(Math.abs(target-p)<.001)p=target;
+    }
+    paint?.(p,w,h);
+    cursor.style.left=(fa?1-p/3:p/3)*100+"%";
+    const roll=Math.floor(p)+smooth((p%1-.21)/.58);
+    titles.forEach((title,k)=>title.style.transform="translateY("+(k-roll)*105+"%)");
     const i=Math.round(p);
-    caption.style.opacity=1-ease((Math.abs(p-i)-.32)/.18);
-    caption.style.transform='translateY('+((i-p)*28)+'px)';
     if(i!==current){
       current=i;
-      number.textContent=t("0"+(i+1)+"   /   04");
-      title.textContent=t(names[i]);
-      cue.textContent=t(cues[i])+(i===3?"   ↑":"   ↓");
+      number.textContent=t("0"+(i+1)+" / 04");
+      description.textContent=details[i];
+      cue.setAttribute("aria-label",names[(i+1)%4]);
+      cue.classList.toggle("end",i===3);
       steps.forEach((s,k)=>s.setAttribute("aria-current",String(k===i)));
-      frames.forEach((s,k)=>s.setAttribute("aria-hidden",String(k!==i)));
+      titles.forEach((s,k)=>s.setAttribute("aria-hidden",String(k!==i)));
+      images.forEach((s,k)=>{s.style.opacity=Number(k===i);s.setAttribute("aria-hidden",String(k!==i))});
+    }
+    if(!reduced.matches&&p!==target)queue();
+  }
+  function queue(){if(!raf&&!dead&&stride)raf=requestAnimationFrame(frame)}
+  const observer=new ResizeObserver(()=>{
+    w=port.clientWidth;h=port.clientHeight;stride=stops[3].offsetTop/3;queue();
+  });
+  observer.observe(port);observer.observe(root);
+  Promise.all(images.map(img=>img.decode())).then(()=>{
+    if(dead)return;
+    paint=studio(canvas,images);
+    if(paint){port.classList.add("ready");queue()}
+  }).catch(()=>{}); // individual photos remain available without canvas
+  // Trackpad momentum belongs to the gesture that started it. Accept
+  // a reversal immediately, but never turn its tail into another chapter.
+  let wheelTime=-Infinity, travel=0, latched=false, destination=0;
+  function wheel(e){
+    if(e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY)||!stride)return;
+    e.preventDefault();
+    const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?stride:1);
+    const pause=e.timeStamp-wheelTime;
+    if(pause>180||delta*travel<0){
+      if(pause>500)destination=Math.round(scrollY/stride);
+      travel=0;latched=false;
+    }
+    wheelTime=e.timeStamp;travel+=delta;
+    if(!latched&&Math.abs(travel)>=12){
+      destination=Math.min(3,Math.max(0,destination+Math.sign(travel)));
+      latched=true;move(destination);
     }
   }
-  const queue=()=>{if(!raf)raf=requestAnimationFrame(draw)};
+  addEventListener("wheel",wheel,{passive:false});
   addEventListener("scroll",queue,{passive:true});
-  addEventListener("resize",queue);
   root.addEventListener("view:teardown",()=>{
-    removeEventListener("scroll",queue);removeEventListener("resize",queue);cancelAnimationFrame(raf);
+    dead=true;removeEventListener("wheel",wheel);removeEventListener("scroll",queue);observer.disconnect();cancelAnimationFrame(raf);
   });
-  queue();
   return root;
 }

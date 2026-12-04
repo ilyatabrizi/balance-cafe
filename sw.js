@@ -3,7 +3,7 @@
    photography are precached and served cache-first. HTML goes to the network
    first so a redeploy is picked up on the next visit, not the one after. */
 
-const VERSION = "balance-v5";
+const VERSION = "balance-v6";
 const SHELL = `${VERSION}-shell`;
 const MEDIA = `${VERSION}-media`;
 
