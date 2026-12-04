@@ -1,3 +1,4 @@
+import {t as translate} from "./locale.js";
 // Shared interface pieces: the bottom sheet, toasts, opening hours, and the
 // brand marks. The sheet is the only genuinely hard one — it has to track a
 // finger exactly, resist at the top, and be catchable mid-flight.
@@ -310,7 +311,7 @@ export function stepper(qty, onChange, { min = 0, max = 99 } = {}) {
 
   function bump(d) {
     qty = Math.max(min, Math.min(max, qty + d));
-    value.textContent = String(qty);
+    value.textContent = translate(String(qty));
     dec.disabled = qty <= min;
     inc.disabled = qty >= max;
     haptic(5);

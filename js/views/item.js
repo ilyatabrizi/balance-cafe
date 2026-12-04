@@ -1,3 +1,4 @@
+import {t as translate} from "../locale.js";
 // The order sheet for one menu item: options, quantity, a note for the bar.
 
 import { el, money, haptic, photo } from "../util.js";
@@ -22,7 +23,7 @@ export function openItem(item) {
   }, el("span", "Add to bag"), el("span", { style: { opacity: ".55" } }, "·"), priceLabel);
 
   const refresh = () => {
-    priceLabel.textContent = `${money(priceWith(item, opts) * qty)} ${BUSINESS.currency}`;
+    priceLabel.textContent = translate(`${money(priceWith(item, opts) * qty)} ${BUSINESS.currency}`);
   };
   refresh();
 

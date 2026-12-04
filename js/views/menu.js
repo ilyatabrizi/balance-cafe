@@ -49,7 +49,7 @@ export function menuView(params = {}) {
     el("header.pad", { style: { paddingTop: "6px", paddingBottom: "18px" } },
       el("h1.display", "Menu"),
       el("p.body", { style: { marginTop: "8px" } },
-        `Everything is made to order. Kitchen closes at ${BUSINESS.kitchenLastOrder}.`)),
+        `Sample menu and prices. Kitchen closes at ${BUSINESS.kitchenLastOrder}.`)),
   );
 
   /* --------- sticky category rail --------- */

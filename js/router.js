@@ -58,6 +58,7 @@ export function mount(node) { view = node; }
 
 export function render() {
   const loc = parse();
+  if(loc.path==="/checkin"){loc.path="/fashion";history.replaceState(null,"","#/fashion");}
   const found = match(loc.path) || match("/");
   if (!found) return;
   const prev = current;
@@ -77,7 +78,7 @@ export function render() {
   // push should always land at the top.
   const saved = offsets.get(loc.path);
   const returning = prev && prev.path !== loc.path && saved !== undefined;
-  requestAnimationFrame(() => window.scrollTo(0, returning ? saved : 0));
+  if(!loc.params.cat) requestAnimationFrame(() => window.scrollTo(0, returning ? saved : 0));
 
   onChange?.(current);
 }

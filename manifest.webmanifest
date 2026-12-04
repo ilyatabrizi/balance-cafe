@@ -1,7 +1,7 @@
 {
   "name": "Balance — Roshdieh, Tabriz",
   "short_name": "Balance",
-  "description": "Coffee and breakfast in Roshdieh, Tabriz. See the menu, order from your table, and check in when you arrive.",
+  "description": "Coffee and breakfast in Roshdieh, Tabriz. See the menu, order from your table, and explore the fashion collection.",
   "lang": "en",
   "dir": "ltr",
   "start_url": "./index.html",
@@ -32,7 +32,7 @@
   "shortcuts": [
     { "name": "Menu",     "short_name": "Menu",     "url": "./index.html#/menu",
       "icons": [{ "src": "assets/icons/icon-96.png", "sizes": "96x96" }] },
-    { "name": "Check in", "short_name": "Check in", "url": "./index.html#/checkin",
+    { "name": "Fashion", "short_name": "Fashion", "url": "./index.html#/fashion",
       "icons": [{ "src": "assets/icons/icon-96.png", "sizes": "96x96" }] },
     { "name": "Your order", "short_name": "Order",  "url": "./index.html#/bag",
       "icons": [{ "src": "assets/icons/icon-96.png", "sizes": "96x96" }] }

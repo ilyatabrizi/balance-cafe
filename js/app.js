@@ -1,3 +1,4 @@
+import {t,fa,toggleLanguage} from "./locale.js";
 // Boot, chrome, and wiring. The shell owns three fixed pieces: the translucent
 // app bar, the floating glass tab bar, and the order dock that rises above it.
 
@@ -12,16 +13,15 @@ import * as store from "./store.js";
 import * as router from "./router.js";
 import { homeView } from "./views/home.js";
 import { menuView } from "./views/menu.js";
-import { checkinView } from "./views/checkin.js";
+import { fashionView } from "./views/fashion.js";
 import { accountView } from "./views/account.js";
 import { bagView } from "./views/bag.js";
 import { orderView } from "./views/order.js";
-import * as presence from "./presence.js";
 
 const TABS = [
   { path: "/",        icon: "home",    label: "Home",     title: BUSINESS.name },
   { path: "/menu",    icon: "menu",    label: "Menu",     title: "Menu" },
-  { path: "/checkin", icon: "checkin", label: "Check-in", title: "Check in" },
+  { path: "/fashion", icon: "fashion", label: "Fashion", title: "Fashion" },
   { path: "/account", icon: "account", label: "Account",  title: "Account" },
 ];
 
@@ -46,9 +46,9 @@ const appbar = el("header.appbar", barLeft, barTitle, bagBtn);
 function paintBagBadge() {
   const n = store.bagCount();
   const existing = bagBtn.querySelector(".gbtn__badge");
-  if (!n) { existing?.remove(); bagBtn.setAttribute("aria-label", "Your order, empty"); return; }
-  bagBtn.setAttribute("aria-label", `Your order, ${plural(n, "item", "items")}`);
-  if (existing) { existing.textContent = String(n); return; }
+  if (!n) { existing?.remove(); bagBtn.setAttribute("aria-label", t("Your order, empty")); return; }
+  bagBtn.setAttribute("aria-label", t("Your order")+" "+t(plural(n,"item","items")));
+  if (existing) { existing.textContent = t(String(n)); return; }
   bagBtn.append(el("span.gbtn__badge", String(n)));
 }
 
@@ -84,7 +84,7 @@ function movePill(index, { animate = true } = {}) {
   pill.style.width = `${width}px`;
 
   if (!animate || !pillReady) {
-    pillAnim?.stop();
+    pillAnim?.stop(); pillAnim=null;
     pill.style.transform = `translateX(${left}px)`;
     pillReady = true;
     return;
@@ -99,15 +99,6 @@ function movePill(index, { animate = true } = {}) {
   });
 }
 
-/** The check-in tab wears a dot when there are people in the room. */
-function paintRoomDot() {
-  const tab = tabNodes[2];
-  const has = tab.querySelector(".tab__dot");
-  const busy = presence.countSync() > 0;
-  if (busy && !has) tab.append(el("i.tab__dot", { "aria-hidden": "true" }));
-  if (!busy && has) has.remove();
-}
-
 /* ----------------------------------------------------------- order dock */
 
 const dockCount = el("span.dock__count.num");
@@ -120,13 +111,13 @@ const dock = el("button.dock", {
 function paintDock() {
   const n = store.bagCount();
   const onBag = router.currentPath() === "/bag";
-  const show = n > 0 && !onBag;
+  const show = n > 0 && !onBag && router.currentPath() !== "/fashion";
   dock.dataset.open = show ? "1" : "0";
   shell.dataset.dock = show ? "1" : "0";
   dock.setAttribute("aria-hidden", show ? "false" : "true");
   dock.tabIndex = show ? 0 : -1;
   if (!n) return;
-  dockCount.textContent = String(n);
+  dockCount.textContent = t(String(n));
   dockText.replaceChildren(
     el("span", { style: { display: "block", fontSize: "14px", fontWeight: "500" } },
       plural(n, "item", "items")),
@@ -146,12 +137,25 @@ function syncChrome(loc) {
 
   const stackKey = Object.keys(STACK_TITLES).find((k) => path.startsWith(k));
   const title = index >= 0 ? TABS[index].title : (stackKey ? STACK_TITLES[stackKey] : BUSINESS.name);
-  barTitle.textContent = title;
+  barTitle.textContent = t(title);
   document.title = index === 0 ? `${BUSINESS.name} — ${BUSINESS.district}, ${BUSINESS.city}`
     : `${title} · ${BUSINESS.name}`;
 
   // A pushed screen gets a back button where the tabs get nothing.
   clear(barLeft);
+  shell.classList.toggle("wearing", index===2);
+  tabbar.classList.remove("mini");
+  if(index>=0) barLeft.append(el("button.gbtn.lang", {
+    type:"button",lang:fa?"en":"fa","aria-label":fa?"English":"فارسی",
+    onclick:()=>{const y=window.scrollY;toggleLanguage();router.render();requestAnimationFrame(()=>window.scrollTo(0,y));}
+  },fa?"EN":"فا"));
+  tabNodes.forEach((n,i)=>{
+    n.querySelector(".tab__label").textContent=t(TABS[i].label);
+    n.setAttribute("aria-label",t(TABS[i].label));
+  });
+  tabbar.setAttribute("aria-label",t("Sections"));
+  dock.querySelector(".dock__go").firstChild.nodeValue=t("View");
+  paintBagBadge();
   if (index < 0) {
     barLeft.append(el("button.gbtn", {
       type: "button", "aria-label": "Back",
@@ -164,10 +168,15 @@ function syncChrome(loc) {
   appbar.dataset.hero = hero;
   shell.dataset.hero = hero;
   paintDock();
-  paintRoomDot();
 }
 
+let anchor=0;
 const onScroll = () => {
+  const y=Math.max(0, Math.min(scrollY,document.documentElement.scrollHeight-innerHeight));
+  if(y<32 || Math.abs(y-anchor)>14){
+    tabbar.classList.toggle("mini",y>72 && y>anchor);
+    anchor=y;
+  }
   appbar.dataset.scrolled = window.scrollY > 12 ? "1" : "0";
 };
 
@@ -182,7 +191,7 @@ async function boot() {
   router.mount(view);
   router.route("/", homeView);
   router.route("/menu", menuView);
-  router.route("/checkin", checkinView);
+  router.route("/fashion", fashionView);
   router.route("/account", accountView);
   router.route("/bag", bagView);
   router.route("/order/:code", orderView);
@@ -193,7 +202,6 @@ async function boot() {
       paintBagBadge();
       paintDock();
     }
-    if (what === "checkin" || what === "external") paintRoomDot();
   });
 
   window.addEventListener("scroll", onScroll, { passive: true });
@@ -202,23 +210,12 @@ async function boot() {
     if (i >= 0) movePill(i, { animate: false });
   }, 120));
 
-  // The hour has to run down whichever screen is open, not only this one.
-  store.expireStaleCheckin();
-  setInterval(() => {
-    if (store.expireStaleCheckin()) paintRoomDot();
-  }, 60000);
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState !== "visible") return;
-    store.expireStaleCheckin();
-    presence.list({ force: true }).then(paintRoomDot);
-    // requestAnimationFrame is frozen while hidden, so a tab change made just
-    // before backgrounding can leave the pill stranded between two tabs.
-    const i = TABS.findIndex((t) => t.path === router.currentPath());
-    if (i >= 0) movePill(i, { animate: false });
-  });
-
   paintBagBadge();
   onScroll();
+  new ResizeObserver(()=>{
+    const i=TABS.findIndex(tab=>tab.path===router.currentPath());
+    if(i>=0)movePill(i,{animate:false});
+  }).observe(tabbar);
   router.start();
 
   // Fonts settle after first paint; re-measure so the pill is never half a
@@ -230,7 +227,6 @@ async function boot() {
   requestAnimationFrame(settle);
   document.fonts?.ready.then(settle);
 
-  presence.list().then(paintRoomDot);
   appIsReady();
 }
 

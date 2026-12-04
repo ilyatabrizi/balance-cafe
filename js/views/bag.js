@@ -1,10 +1,11 @@
+import {t as translate} from "../locale.js";
 // The bag, and the whole checkout in one screen. An order here is a request to
 // the bar, not a payment: you pay at the cashier with the code the app gives you.
 
 import { el, money, photo, haptic, orderCode, validPhone, normalisePhone } from "../util.js";
 import { BUSINESS, ORDER } from "../config.js";
 import { byId, describeOpts } from "../data.js";
-import { emptyState, toast, stepper, sectionHead, timeSlots, openingStatus } from "../ui.js";
+import { emptyState, toast, stepper, sectionHead, timeSlots } from "../ui.js";
 import { get, setLineQty, removeLine, clearBag, bagTotal, bagCount, placeOrder, setProfile } from "../store.js";
 import { go } from "../router.js";
 
@@ -65,7 +66,7 @@ export function bagView() {
         el("div.dl.dl--total", el("dt", "Total"), el("dd.num", `${money(total)} ${BUSINESS.currency}`))),
     );
     if (placeBtn) placeBtn.querySelector(".js-total").textContent =
-      `${money(total)} ${BUSINESS.currency}`;
+      translate(`${money(total)} ${BUSINESS.currency}`);
   }
 
   root.append(el("div.pad", linesBox, totalsBox));
@@ -130,14 +131,14 @@ export function bagView() {
   const nameInput = el("input.input", {
     type: "text", value: state.profile.name || "", autocomplete: "given-name",
     placeholder: "The name the bar will call",
-    oninput: () => { nameInput.removeAttribute("aria-invalid"); nameErr.textContent = ""; validate(); },
+    oninput: () => { nameInput.removeAttribute("aria-invalid"); nameErr.textContent = translate(""); validate(); },
   });
   const nameErr = el("p.field__err");
 
   const phoneInput = el("input.input", {
     type: "tel", value: state.profile.phone || "", autocomplete: "tel",
     inputmode: "numeric", placeholder: "09xx xxx xxxx",
-    oninput: () => { phoneInput.removeAttribute("aria-invalid"); phoneErr.textContent = ""; validate(); },
+    oninput: () => { phoneInput.removeAttribute("aria-invalid"); phoneErr.textContent = translate(""); validate(); },
   });
   const phoneErr = el("p.field__err");
 
@@ -155,7 +156,7 @@ export function bagView() {
   const placeBtn = el("button.btn.btn--primary.btn--full", {
     type: "button",
     onclick: send,
-  }, el("span", "Send to the bar"), el("span", { style: { opacity: ".55" } }, "·"),
+  }, el("span", "Save demo order"), el("span", { style: { opacity: ".55" } }, "·"),
      el("span.js-total.num"));
 
   function validate() {
@@ -168,17 +169,16 @@ export function bagView() {
     let ok = true;
     if (nameInput.value.trim().length < 2) {
       nameInput.setAttribute("aria-invalid", "true");
-      nameErr.textContent = "Please add a name so the bar can call your order.";
+      nameErr.textContent = translate("Please add a name so the bar can call your order.");
       ok = false;
     }
     if (!validPhone(phoneInput.value)) {
       phoneInput.setAttribute("aria-invalid", "true");
-      phoneErr.textContent = "An 11-digit mobile number, starting 09.";
+      phoneErr.textContent = translate("An 11-digit mobile number, starting 09.");
       ok = false;
     }
     if (!ok) { haptic([14, 40, 14]); return; }
 
-    const status = openingStatus();
     const bag = get().bag;
     const order = {
       code: orderCode(Date.now() + bag.length),
@@ -189,7 +189,7 @@ export function bagView() {
       phone: normalisePhone(phoneInput.value),
       lines: bag.map((l) => ({ ...l })),
       total: bagTotal(),
-      status: status.open ? "sent" : "queued",
+      status: "demo",
     };
     setProfile({ name: order.name, phone: order.phone });
     placeOrder(order);
@@ -200,8 +200,7 @@ export function bagView() {
   root.append(el("div.pad", { style: { marginTop: "26px" } },
     placeBtn,
     el("p.note", { style: { marginTop: "14px" } },
-      "This sends your order to the bar. You pay at the cashier with the code on the next screen — "
-      + "no card details, nothing stored."),
+      "Saved on this device only. The café receives no order or payment."),
     el("button.btn.btn--sm", {
       type: "button",
       style: { marginTop: "16px", color: "var(--grey-2)", width: "100%" },

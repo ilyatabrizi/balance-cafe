@@ -1,3 +1,4 @@
+import {t as translate} from "../locale.js";
 // Account. Your details, your orders, your visits — held on this device only.
 // Deliberately no points, no tiers, no stamps: the client asked for a café app,
 // not a loyalty scheme.
@@ -23,7 +24,7 @@ function editProfile(after) {
     onclick: () => {
       if (phone.value && !validPhone(phone.value)) {
         phone.setAttribute("aria-invalid", "true");
-        err.textContent = "An 11-digit mobile number, starting 09.";
+        err.textContent = translate("An 11-digit mobile number, starting 09.");
         haptic([14, 40, 14]);
         return;
       }
@@ -69,10 +70,9 @@ function confirmReset() {
     build: () => el("div", { style: { padding: "6px 22px 22px" } },
       el("h2.display", "Clear this device"),
       el("p.body", { style: { marginTop: "10px" } },
-        "Removes your details, your bag, your order history and your visits from this "
-        + "phone. It cannot be undone."),
+        "Removes your details, your bag, and your order history from this phone. It cannot be undone."),
       el("p.note", { style: { marginTop: "18px" } },
-        "Orders you have already sent to the bar are not affected.")),
+        "")),
   });
 }
 
@@ -88,9 +88,9 @@ export function accountView() {
         el("div.avatar", { style: { width: "56px", height: "56px", fontSize: "17px" } },
           p.name ? initials(p.name) : icon("account")),
         el("div.grow",
-          el("div.title", p.name || "Add your name"),
+          el("div.title", p.name ? document.createTextNode(p.name) : "Add your name"),
           el("div.caption.num", { style: { marginTop: "2px" } },
-            p.phone || "So the bar knows who to call")),
+            p.phone || "For your demo orders")),
         el("button.gbtn", { type: "button", "aria-label": "Edit your details",
           onclick: () => { haptic(6); editProfile(paintHead); } }, icon("edit"))),
     );
@@ -152,19 +152,6 @@ export function accountView() {
           el("p.body", { style: { textAlign: "center" } }, "No orders yet.")),
   ));
 
-  /* -------------------------------------------------------------- visits */
-  const visits = get().visits;
-  if (visits.length) {
-    root.append(el("section.section.pad",
-      sectionHead("Your visits", el("span.caption.num", String(visits.length))),
-      el("div.card.card--pad", visits.slice(0, 6).map((v) =>
-        el("div.person",
-          el("div.avatar", { "aria-hidden": "true" }, icon("clock")),
-          el("div.grow",
-            el("div.person__name", dayLabel(v.in)),
-            el("div.person__meta.num",
-              `${clockOf(new Date(v.in))} – ${clockOf(new Date(v.out))} · ${elapsed(v.out - v.in)}`)))))));
-  }
 
   /* --------------------------------------------------------- preferences */
   const prefBox = el("div.card.card--pad");
@@ -180,11 +167,6 @@ export function accountView() {
           }, m))),
         el("p.caption", { style: { marginTop: "10px" } },
           "Pre-selected whenever you order something with milk.")),
-      el("div.row.row--between", { style: { borderTop: "1px solid var(--line-2)", paddingTop: "16px" } },
-        el("div.grow",
-          el("div.headline", "Check in anonymously"),
-          el("div.caption", { style: { marginTop: "2px" } }, "Show as “Someone” in the room")),
-        switchToggle(p.anonymous, (v) => setProfile({ anonymous: v }), "Check in anonymously")),
     );
   };
   paintPrefs();
@@ -217,8 +199,7 @@ export function accountView() {
   /* ---------------------------------------------------------------- data */
   root.append(el("section.section.pad",
     el("p.note",
-      "Everything in this app — your name, your orders, your check-ins — is stored on this "
-      + "phone and nowhere else. There are no points, no tiers, and no profile the café keeps."),
+      "Everything in this app — your name, your orders — is stored on this phone and nowhere else. There are no points, no tiers, and no profile the café keeps."),
     el("button.btn.btn--sm", {
       type: "button", style: { marginTop: "14px", width: "100%", color: "var(--grey-2)" },
       onclick: confirmReset,

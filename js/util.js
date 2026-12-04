@@ -1,3 +1,4 @@
+import {t as translate} from "./locale.js";
 // Small shared helpers. No framework, no dependencies.
 
 /** Hyperscript. `el("div.card", {onclick}, child, child)` */
@@ -16,7 +17,7 @@ export function el(spec, props, ...kids) {
       else if (k.startsWith("on") && typeof v === "function") {
         n.addEventListener(k.slice(2).toLowerCase(), v);
       } else if (k === "dataset") Object.assign(n.dataset, v);
-      else n.setAttribute(k, v === true ? "" : v);
+      else n.setAttribute(k, v === true ? "" : ["aria-label","alt","placeholder"].includes(k)?translate(v):v);
     }
   }
   add(n, kids);
@@ -26,7 +27,7 @@ export function el(spec, props, ...kids) {
 function add(parent, kids) {
   for (const k of kids.flat(4)) {
     if (k === null || k === undefined || k === false || k === "") continue;
-    parent.append(k.nodeType ? k : document.createTextNode(String(k)));
+    parent.append(k.nodeType ? k : document.createTextNode(translate(String(k))));
   }
 }
 
@@ -79,7 +80,7 @@ export function dayLabel(ts) {
   const same = (a, b) => a.toDateString() === b.toDateString();
   if (same(d, today)) return "Today";
   if (same(d, y)) return "Yesterday";
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  return d.toLocaleDateString(document.documentElement.lang==="fa"?"fa-IR":"en-GB", { day: "numeric", month: "short" });
 }
 
 export function initials(name) {
@@ -110,7 +111,7 @@ export function orderCode(seed = Date.now()) {
 
 /** Iran mobile numbers, the way people actually type them. */
 export function normalisePhone(v) {
-  const digits = String(v || "").replace(/[^\d+]/g, "").replace(/^\+98/, "0").replace(/^98/, "0");
+  const digits = String(v || "").replace(/[۰-۹٠-٩]/g,c=>String(c.charCodeAt(0)%16)).replace(/[^\d+]/g, "").replace(/^\+98/, "0").replace(/^98/, "0");
   return digits;
 }
 export function validPhone(v) {

@@ -15,7 +15,7 @@ import { prefersReducedMotion } from "./util.js";
 const DRAW_MS = 540;     // writing the L
 const LETTER_MS = 420;   // one letter arriving
 const STAGGER_MS = 58;   // per step of distance from the L
-const HOLD_MS = 300;     // the assembled word, before it leaves
+const REVEAL_MS = 1500;     // the assembled word, before it leaves
 const MARK_PX = 62;      // how tall the L stands on its own
 
 let appReady = false;
@@ -82,6 +82,7 @@ function run() {
       `transform ${LETTER_MS}ms cubic-bezier(.22,1,.32,1) ${steps * STAGGER_MS}ms`;
   });
 
+  setTimeout(() => { animationDone=true; finish(); }, REVEAL_MS);
   // --- write the L --------------------------------------------------------
   const pen = penFor(svg, mark);
   if (!pen) mark.classList.add("on");
@@ -115,11 +116,10 @@ function run() {
     });
 
     spring({
-      from: 1, to: 0, damping: 1, response: 0.55,
+      from: 1, to: 0, damping: 1, response: 0.42,
       onFrame: place,
       onRest: () => {
         wrap.style.transform = "";
-        setTimeout(() => { animationDone = true; finish(); }, HOLD_MS);
       },
     });
   }

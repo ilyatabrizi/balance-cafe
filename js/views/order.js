@@ -20,7 +20,7 @@ function showCode(order) {
   sheet({
     title: `Order ${order.code}`,
     build: () => el("div", { style: { padding: "10px 22px 40px", textAlign: "center" } },
-      el("p.label", "Show this at the cashier"),
+      el("p.label", "Demo code"),
       el("p", {
         style: {
           fontFamily: "var(--serif)", fontSize: "clamp(56px,19vw,84px)", lineHeight: "1",
@@ -40,7 +40,7 @@ export function orderView({ code }) {
   const root = el("div");
 
   root.append(el("header.pad", { style: { paddingTop: "6px", paddingBottom: "18px" } },
-    el("h1.display", "Order sent")));
+    el("h1.display", "Demo order saved")));
 
   if (!order) {
     root.append(emptyState("That order is not on this device.",
@@ -56,19 +56,17 @@ export function orderView({ code }) {
       el("p.receipt__code", { style: { marginTop: "12px" } }, order.code),
       el("p.body", {
         style: { color: "rgba(255,255,255,.7)", marginTop: "14px" },
-      }, `Sent ${dayLabel(order.ts)} at ${clockOf(new Date(order.ts))} · ${whenLine(order)}`),
+      }, `Saved ${dayLabel(order.ts)} at ${clockOf(new Date(order.ts))} · ${whenLine(order)}`),
       el("button.btn.btn--full", {
         type: "button",
         style: { marginTop: "20px", background: "#fff", color: "var(--ink)" },
         onclick: () => { haptic(8); showCode(order); },
-      }, "Show at the cashier"),
+      }, "Show code"),
     ),
   ));
 
   root.append(el("div.pad", { style: { marginTop: "16px" } },
-    el("p.note", order.status === "queued"
-      ? "Balance was closed when you sent this, so the bar will see it when they open."
-      : "The bar has it. Pay at the cashier with the code above — nothing is charged in the app.")));
+    el("p.note", "Saved on this device only. The café receives no order or payment.")));
 
   /* -------------------------------------------------------------- lines */
   root.append(el("section.section.pad",

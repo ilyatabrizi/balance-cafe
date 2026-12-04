@@ -6,6 +6,7 @@ const s = (d, extra = "") =>
         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${extra}>${d}</svg>`;
 
 export const ICON = {
+  fashion: s('<path d="M8 4a4 4 0 008 0l6 4-3 5-2-1v9H7v-9l-2 1-3-5z"/>'),
   home: s(`<path d="M3.6 10.4 12 3.9l8.4 6.5"/><path d="M5.6 9.6V19a1 1 0 0 0 1 1h3.2v-4.6h4.4V20h3.2a1 1 0 0 0 1-1V9.6"/>`),
 
   menu: s(`<path d="M4 6.5h11"/><path d="M4 12h11"/><path d="M4 17.5h11"/>

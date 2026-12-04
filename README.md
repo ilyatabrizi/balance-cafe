@@ -1,8 +1,6 @@
 # Balance — Roshdieh, Tabriz
 
-An installable, offline-capable PWA for Balance café: menu, ordering from your
-table, and a live check-in board. English throughout, black and white, no CRM
-and no loyalty scheme anywhere in it.
+An installable English and Persian café demo with browser-local orders and a fashion collection. No CRM or loyalty scheme.
 
 **Live:** https://ilyatabrizi.github.io/balance-cafe/
 **Local:** `python3 serve.py` → http://localhost:8091
@@ -13,15 +11,13 @@ and no loyalty scheme anywhere in it.
 
 | Screen | What a customer can do |
 | --- | --- |
-| **Home** | See the room, whether it is open, how many people are in, this week's drinks, hours, directions, Instagram |
+| **Home** | See the room, whether it is open, this week's drinks, hours, directions, Instagram |
 | **Menu** | Six sections, 31 items, sticky section rail. Tap anything to open its order sheet — size, milk, strength, a note for the bar, quantity |
-| **Check-in** | One toggle. Press it on arrival and you appear in the room; everyone else using the app sees who is in and what they are here for. It lasts an hour, counted down by the ring around the mark, then retires itself — checking out by hand still works at any moment |
-| **Account** | Name and phone, order history, visit history, usual milk, anonymous check-in, install prompt, clear-this-device |
-| **Bag** *(top-right, not a tab)* | Edit the order, dine-in with a table or pick-up with a time slot, then send it to the bar |
-| **Order** | The order code to say at the cashier, blown up full screen on request, plus re-order |
+| **Fashion** | Scroll from hoodie to tee, into the fabric and back out to the chrome figure |
+| **Account** | Local profile, order history, milk preference and install prompt |
+| **Bag and order** | Customize and save a demo order for a table or pickup, view its code and reorder |
 
-Payment happens at the cashier. The app never takes card details, and stores
-nothing on a server.
+No orders reach the café. No payment is taken. Menu items and prices are illustrative.
 
 ## Design
 
@@ -32,18 +28,18 @@ nothing on a server.
   `scripts/build_assets.py`, not applied by CSS filters.
 - **The wordmark is traced vector**, walked out of the client's PNG by
   `scripts/trace_logo.py` as seven separate letter paths. The tilted L is pulled
-  out on its own as `mark.svg` and reused as the app icon, the check-in glyph,
+  out on its own as `mark.svg` and reused as the app icon, the garment insignia,
   and the empty-state mark.
 - **The mark writes itself.** The tracer also measures the centreline a pen
   would travel along that letter and its stroke weight. `js/markdraw.js` clips a
   deliberately over-thick line to the real letterform and sweeps it — so the
   letter is drawn, not faded, and at 100% it is pixel-identical to the filled
-  path. The opening screen and the check-in toggle share that one stroke.
+  path. The opening takes two seconds, including its exit.
 - **The opening sequence:** the L writes itself alone and large, then settles
   into its place in the word while the other six letters arrive from behind it
   and travel outward. The wordmark is inlined into `index.html` at build time so
   the first frame costs no round trip.
-- **Type:** Satoshi for the interface, Fraunces (variable, optical sizing) for
+- **Type:** Device-installed IRANYekanX or bundled Vazirmatn for Persian, Satoshi for the interface, Fraunces (variable, optical sizing) for
   display and dish names — an echo of the serif on their Instagram cards. The
   wide-tracked uppercase label is the logo's own voice used as a system element.
 - **Motion** is spring-based (`js/motion.js`), described as damping ratio and
@@ -65,12 +61,12 @@ js/
   router.js             hash routing, per-route scroll memory
   store.js              observable state, persisted to localStorage
   data.js               THE MENU — edit this one file
-  config.js             hours, address, tables, check-in settings
-  presence.js           who is in the room
+  config.js             hours, address, tables
+  locale.js             English and Persian rendering, language preference
   motion.js             springs, momentum projection, rubber-band
   ui.js                 sheet, toasts, opening hours, primitives
   util.js  icons.js  install.js
-  views/                home · menu · item · checkin · bag · order · account
+  views/                home · menu · item · fashion · bag · order · account
 assets/
   brand/                logo.svg, mark.svg, og.jpg, logo-source.png
   photos/               processed client photography (webp + jpg, 1x + 2x)
@@ -81,7 +77,7 @@ scripts/
   build_assets.py       photos, icons, share card
   src-*.jpg             the client's original files
   shots/                e2e screenshots
-e2e.py                  151 checks against a real browser
+e2e.py                  browser checks
 serve.py                local preview
 ```
 
@@ -105,31 +101,12 @@ Adding a photo: drop the file in `scripts/` as `src-<name>.jpg`, add a line to
 `PLATES` in `scripts/build_assets.py` with its crop box and treatment, run
 `python3 scripts/build_assets.py`, then reference `<name>` as the item's `photo`.
 
-## Check-in
+## Fashion
 
-The toggle, the room list, tags, anonymity, auto-expiry and your own visit
-history are all real and working. What is device-scoped is *whose* check-ins you
-can see:
-
-- **Now (no backend).** Your own check-in is real and persists. The room is
-  filled by a deterministic roster of regulars derived from the clock — it
-  varies through the day, holds still across reloads, and is empty when the café
-  is closed. This is what makes the feature demonstrable on one phone.
-  `CHECKIN.demoPresence` in `js/config.js` turns it off.
-- **Shared presence.** Set `CHECKIN.endpoint` to a REST endpoint and the app
-  switches over with no other change. `demoPresence` should go to `false` at the
-  same time. The contract:
-
-  ```
-  GET    <endpoint>          → [{ id, name, anonymous, tag, checked_in_at }]
-  POST   <endpoint>          ← { id, name, anonymous, tag, ts }
-  DELETE <endpoint>/<id>
-  ```
-
-  Anything that speaks that shape works — a PHP file on LimooHost, Supabase, a
-  Worker. Rows should expire server-side after three hours to match the client.
-  **No key goes in this repo**; use an endpoint that does not need one, or put
-  the key behind your own server.
+Four generated concept images in `assets/wear` include the café’s tilted L.
+The sticky stage follows native scrolling. Chapter buttons and reduced-motion
+mode give direct access to all four scenes. Old check-in URLs redirect here.
+The legacy modules and local data fields are retained for compatibility.
 
 ## Tests
 
@@ -139,9 +116,7 @@ python3 e2e.py                                            # local
 python3 e2e.py https://ilyatabrizi.github.io/balance-cafe/   # deployed
 ```
 
-151 checks: the opening sequence, every route, the order sheet's pricing maths, bag validation,
-the whole checkout, check-in on/off/tag/anonymous/visit and the one-hour
-auto-expiry, PWA manifest and every icon, service-worker registration, no-Persian-text, alt text, tap-target sizes,
+Browser checks cover the opening, fashion chapters in both directions, Persian, ordering, offline registration, accessibility,
 corrupt-localStorage recovery, 320px and desktop layouts, console errors.
 Screenshots land in `scripts/shots/`.
 
@@ -162,5 +137,3 @@ old cache for one extra load.
   the right shape.
 - Phone number for the café (`BUSINESS.phone` in `js/config.js`).
 - Exact address and map pin; the pin currently points at Roshdieh generally.
-- Shared check-in endpoint, if they want the room to be genuinely live across
-  phones rather than per-device.

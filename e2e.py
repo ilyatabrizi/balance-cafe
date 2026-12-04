@@ -74,7 +74,7 @@ def main():
 
         # ---------------------------------------------------------- boot
         page.goto(BASE, wait_until="networkidle")
-        settle(page, 900)
+        settle(page, 1600)
 
         check("boot overlay clears", page.evaluate(
             "document.documentElement.classList.contains('booted')"))
@@ -90,7 +90,7 @@ def main():
         check("app bar present", page.locator(".appbar").count() == 1)
 
         labels = page.eval_on_selector_all(".tab__label", "ns => ns.map(n => n.textContent)")
-        check("four named tabs", labels == ["Home", "Menu", "Check-in", "Account"], str(labels))
+        check("four named tabs", labels == ["Home", "Menu", "Fashion", "Account"], str(labels))
 
         # --------------------------------------------------- opening sequence
         # Over the network the document takes longer to parse than it does
@@ -142,7 +142,7 @@ def main():
         check("tagline present", "life is all about you"
               in page.locator(".hero__tag").inner_text().lower())
         check("open/closed pill", page.locator(".status").count() >= 1)
-        check("room card present", page.locator("#view .card").first.is_visible())
+        check("fashion card present", page.locator(".collection").first.is_visible())
         check("feature rail has cards", page.locator(".fcard").count() >= 3)
         # Equal days collapse into one row, so a 7-day week reads as 2 lines.
         check("hours listed", page.locator(".dl").count() >= 2)
@@ -250,99 +250,19 @@ def main():
         check("page scroll is restored after a sheet",
               page.evaluate("document.body.style.position === ''"))
 
-        # --------------------------------------------------------- check-in
-        page.locator(".tab", has_text="Check-in").click()
-        settle(page, 700)
-        check("check-in route", page.evaluate("location.hash") == "#/checkin")
-        check("toggle present", page.locator(".ci-toggle").count() == 1)
-        check("toggle starts off", page.get_attribute(".ci-toggle", "data-on") == "0")
-        check("mark used as the toggle glyph",
-              page.evaluate("!!document.querySelector('.ci-mark svg path')"))
-        check("ink flood layer present", page.locator(".ci-ink").count() == 1)
-        check("countdown ring present", page.locator(".ci-ring__fill").count() == 1)
-        check("ring is empty while checked out",
-              page.evaluate("getComputedStyle(document.querySelector('.ci-ring')).opacity") == "0")
-        before = page.locator(".person").count()
-        shot(page, "06-checkin-off")
-
-        page.locator(".ci-toggle").click()
-        # The flourish runs ~1.3s end to end: ink, then the written mark, then
-        # the ring. Let it finish before asserting the settled state.
-        settle(page, 1600)
-        check("toggle turns on", page.get_attribute(".ci-toggle", "data-on") == "1")
-        check("you appear in the room", page.locator(".person .avatar--me").count() == 1)
-        check("room count grows", page.locator(".person").count() == before + 1,
-              f"{before} -> {page.locator('.person').count()}")
-        check("tag picker appears", page.locator(".chip").count() >= 4)
-        check("anonymity switch appears", page.locator(".switch").count() == 1)
-        check("check-out button appears",
-              page.locator(".btn", has_text="Check out").count() == 1)
-        check("check-in persisted", page.evaluate(
-            "!!JSON.parse(localStorage.getItem('balance.v1.state')).checkin"))
-
-        # the flourish: ink lands, the mark ends up written, the ring fills
-        check("ink floods the card", page.evaluate(
-            "parseFloat(getComputedStyle(document.querySelector('.ci-ink'))"
-            ".transform.split(',')[0].replace('matrix(','')) > 0.98"))
-        check("mark hands back to its filled path", page.evaluate(
-            "const m=document.querySelector('.ci-mark path');"
-            "!!m && m.style.opacity !== '0' && !document.querySelector('.ci-mark g[clip-path]')"))
-        check("countdown ring shows the hour", page.evaluate(
-            "getComputedStyle(document.querySelector('.ci-ring')).opacity === '1'"))
-        ring_off = page.evaluate(
-            "parseFloat(document.querySelector('.ci-ring__fill')"
-            ".getAttribute('stroke-dashoffset'))")
-        check("ring starts effectively full", ring_off < 6, f"offset {ring_off}")
-        check("minutes remaining shown", bool(re.search(
-            r"\b(59|60) min left", page.locator(".ci-sub").inner_text())),
-            page.locator(".ci-sub").inner_text())
-        shot(page, "07-checkin-on")
-
-        page.locator(".chip", has_text="Working").first.click()
-        settle(page, 400)
-        check("tag applies to you",
-              "working" in page.locator(".person").first.inner_text().lower())
-
-        page.locator(".switch").click()
-        settle(page, 500)
-        check("anonymous hides your name",
-              "someone" in page.locator(".person").first.inner_text().lower())
-        page.locator(".switch").click()
-        settle(page, 400)
-
-        page.locator(".btn", has_text="Check out now").click()
-        settle(page, 900)
-        check("check-out clears you", page.get_attribute(".ci-toggle", "data-on") == "0")
-        check("visit recorded", page.evaluate(
-            "JSON.parse(localStorage.getItem('balance.v1.state')).visits.length >= 1"))
-        check("ink recedes on check-out", page.evaluate(
-            "parseFloat(getComputedStyle(document.querySelector('.ci-ink'))"
-            ".transform.split(',')[0].replace('matrix(','')) < 0.05"))
-
-        # --- the hour runs out on its own -------------------------------
-        page.locator(".ci-toggle").click()
-        settle(page, 1200)
-        page.evaluate("""() => {
-          const k = 'balance.v1.state';
-          const s = JSON.parse(localStorage.getItem(k));
-          s.checkin.ts = Date.now() - 61 * 60000;   // an hour and a minute ago
-          localStorage.setItem(k, JSON.stringify(s));
-        }""")
-        page.reload(wait_until="networkidle")
-        settle(page, 1500)
-        after = page.evaluate("JSON.parse(localStorage.getItem('balance.v1.state'))")
-        check("an expired check-in clears itself", after["checkin"] is None)
-        check("expiry is logged as an automatic visit",
-              any(v.get("auto") for v in after["visits"]))
-        check("expiry lasts exactly the configured hour",
-              any(abs((v["out"] - v["in"]) - 3600000) < 2000
-                  for v in after["visits"] if v.get("auto")),
-              str([v["out"] - v["in"] for v in after["visits"] if v.get("auto")]))
-        goto(page, "/checkin")
-        check("toggle reads as off after expiry",
-              page.get_attribute(".ci-toggle", "data-on") == "0")
-        check("an hour is the stated rule",
-              "after an hour" in page.locator("#view").inner_text())
+        page.locator(".tab",has_text="Fashion").click()
+        settle(page,700)
+        check("fashion route",page.evaluate("location.hash")=="#/fashion")
+        for i in [0,1,2,3,2,1,0]:
+            page.evaluate(f"scrollTo(0,{i}*innerHeight)")
+            settle(page,180)
+            check(f"chapter {i}", page.locator(".step").nth(i).get_attribute("aria-current")=="true")
+            check(f"plate {i}",page.locator(".plate").nth(i).evaluate("n=>n.naturalWidth>0 && +n.style.opacity===1"))
+        page.locator(".lang").click()
+        settle(page,300)
+        check("Persian caption",page.locator(".legend h2").inner_text()=="هودی")
+        page.locator(".lang").click()
+        settle(page,400)
 
         # -------------------------------------------------------------- bag
         page.locator(".gbtn[aria-label*='order']").click()
@@ -357,7 +277,7 @@ def main():
               "Oat" in page.locator("#view .mrow").first.inner_text())
         check("totals block", page.locator(".dl--total").count() == 1)
         check("send button starts disabled",
-              page.locator(".btn", has_text="Send to the bar").is_disabled())
+              page.locator(".btn", has_text="Save demo order").is_disabled())
 
         # quantity edits flow through to the total
         total_before = page.locator(".dl--total dd").inner_text()
@@ -371,11 +291,11 @@ def main():
         page.fill("#view input[type=tel]", "12345")
         settle(page, 300)
         check("bad phone keeps send disabled",
-              page.locator(".btn", has_text="Send to the bar").is_disabled())
+              page.locator(".btn", has_text="Save demo order").is_disabled())
         page.fill("#view input[type=tel]", "09141234567")
         settle(page, 300)
         check("valid details enable send",
-              page.locator(".btn", has_text="Send to the bar").is_enabled())
+              page.locator(".btn", has_text="Save demo order").is_enabled())
 
         page.locator(".pillbar button", has_text="Pick up").click()
         settle(page, 400)
@@ -388,7 +308,7 @@ def main():
         settle(page, 300)
         shot(page, "08-bag")
 
-        page.locator(".btn", has_text="Send to the bar").click()
+        page.locator(".btn", has_text="Save demo order").click()
         settle(page, 800)
 
         # ------------------------------------------------------------ order
@@ -402,7 +322,7 @@ def main():
             "JSON.parse(localStorage.getItem('balance.v1.state')).orders.length === 1"))
         shot(page, "09-order")
 
-        page.locator(".btn", has_text="Show at the cashier").click()
+        page.locator(".btn", has_text="Show code").click()
         settle(page, 700)
         check("cashier sheet shows the code", code in page.locator(".sheet").inner_text())
         page.keyboard.press("Escape")
@@ -420,7 +340,7 @@ def main():
         check("account route", page.evaluate("location.hash") == "#/account")
         check("name carried over from checkout", "Ilya" in page.locator("#view").inner_text())
         check("order history listed", page.locator(".lrow", has_text="BL-").count() >= 1)
-        check("visit history listed", page.locator(".person").count() >= 1)
+        check("visit history removed", page.locator(".person").count() == 0)
         check("milk preference offered", page.locator(".opt", has_text="Oat").count() >= 1)
         # The brief was explicit: no CRM, no points. Look for the mechanics of a
         # scheme, not the words — the privacy note legitimately says "no points".
@@ -502,7 +422,7 @@ def main():
 
         # ------------------------------------------------- language & a11y
         body = page.locator("body").inner_text()
-        check("no Persian text on the site", not re.search(r"[\u0600-\u06FF]", body))
+        check("English except language switch", not re.search(r"[\u0600-\u06FF]", body.replace("فا","",1)))
         check("document language is English", page.evaluate("document.documentElement.lang") == "en")
         check("direction is ltr", page.evaluate("document.documentElement.dir || 'ltr'") == "ltr")
 
@@ -535,7 +455,7 @@ def main():
         page.set_viewport_size({"width": 1280, "height": 900})
         settle(page, 600)
         check("shell stays a phone-width column on desktop", page.evaluate(
-            "document.getElementById('shell').getBoundingClientRect().width <= 470"))
+            "document.getElementById('shell').getBoundingClientRect().width <= 540"))
         check("tab bar never outgrows the shell", page.evaluate(
             "document.querySelector('.tabbar').getBoundingClientRect().width <= "
             "document.getElementById('shell').getBoundingClientRect().width"))

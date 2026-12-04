@@ -8,7 +8,7 @@ import { featured, byId } from "../data.js";
 import { logo, mark, statusPill, hoursTable, mapsUrl, sectionHead } from "../ui.js";
 import { go } from "../router.js";
 import { openItem } from "./item.js";
-import * as presence from "../presence.js";
+
 import { get } from "../store.js";
 
 function featureCard(item) {
@@ -33,46 +33,13 @@ export function homeView() {
       el("div.hero__body",
         logo("hero__mark"),
         el("p.hero__tag", BUSINESS.tagline),
-        el("div", { style: { marginTop: "18px" } }, statusPill())),
+        el("div", { style: { marginTop: "18px" } }, statusPill()),el("button.heroLink",{onclick:()=>go("/menu")},"Browse menu",icon("chev"))),
     ),
   );
 
-  /* ------------------------------------------------- who is in the room */
-  const roomRow = el("button.card.press", {
-    type: "button",
-    style: { display: "flex", alignItems: "center", gap: "14px", padding: "14px 16px", width: "100%", textAlign: "left" },
-    onclick: () => { haptic(6); go("/checkin"); },
-  });
-
-  const renderRoom = (people) => {
-    roomRow.replaceChildren();
-    const mine = get().checkin;
-    if (!people.length) {
-      roomRow.append(
-        el("div.avatar", { "aria-hidden": "true" }, icon("people")),
-        el("div.grow",
-          el("div.headline", "Nobody has checked in yet"),
-          el("div.caption", { style: { marginTop: "2px" } }, "Be the first when you arrive")),
-        el("span.lrow__chev", icon("chev")));
-      return;
-    }
-    const shown = people.slice(0, 4);
-    roomRow.append(
-      el("div.stackavatars", shown.map((p) => presence.personAvatar(p, "avatar--sm"))),
-      el("div.grow",
-        el("div.headline", mine
-          ? `You and ${plural(people.length - 1, "other", "others")} are here`
-          : `${plural(people.length, "person is", "people are")} here now`),
-        el("div.caption", { style: { marginTop: "2px" } },
-          mine ? `Checked in ${ago(mine.ts)}` : "Tap to check in when you arrive")),
-      el("span.lrow__chev", icon("chev")),
-    );
-  };
-  renderRoom([]);
-  presence.list().then(renderRoom);
-
-  root.append(el("div.pad", { style: { marginTop: "20px" } }, roomRow));
-
+  root.append(el("div.pad",el("button.collection", {onclick:()=>go("/fashion")},
+    el("div",el("small","Balance / 01"),el("strong","Explore the collection"),el("span","↗")),
+    el("img",{src:"assets/wear/3.webp",alt:"On chrome"}))));
   /* ------------------------------------------------------- featured */
   const feats = featured();
   root.append(
@@ -153,7 +120,7 @@ export function homeView() {
     el("footer.pad", { style: { paddingBlock: "44px", textAlign: "center" } },
       mark("empty__mark"),
       el("p.label", { style: { marginTop: "4px" } }, BUSINESS.name),
-      el("p.caption", { style: { marginTop: "10px" } }, BUSINESS.tagline),
+      el("p.caption", { style: { marginTop: "10px" } }, BUSINESS.tagline),el("small.credit",{dir:"ltr"},"by ALPHA AGENCY"),
     ),
   );
 

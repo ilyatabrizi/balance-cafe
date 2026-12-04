@@ -3,7 +3,7 @@
    photography are precached and served cache-first. HTML goes to the network
    first so a redeploy is picked up on the next visit, not the one after. */
 
-const VERSION = "balance-v3";
+const VERSION = "balance-v5";
 const SHELL = `${VERSION}-shell`;
 const MEDIA = `${VERSION}-media`;
 
@@ -21,14 +21,15 @@ const PRECACHE = [
   "./js/icons.js",
   "./js/config.js",
   "./js/motion.js",
-  "./js/presence.js",
+  "./js/locale.js", "./assets/fonts/vazirmatn.woff2",
+  ...[0,1,2,3].map(i=>"./assets/wear/"+i+".webp"),
   "./js/install.js",
   "./js/boot.js",
   "./js/markdraw.js",
   "./js/views/home.js",
   "./js/views/menu.js",
   "./js/views/item.js",
-  "./js/views/checkin.js",
+  "./js/views/fashion.js",
   "./js/views/bag.js",
   "./js/views/order.js",
   "./js/views/account.js",
@@ -55,7 +56,7 @@ self.addEventListener("install", (e) => {
 self.addEventListener("activate", (e) => {
   e.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter((k) => !k.startsWith(VERSION)).map((k) => caches.delete(k)));
+    await Promise.all(keys.filter((k) => k.startsWith("balance-v") && !k.startsWith(VERSION+"-")).map((k) => caches.delete(k)));
     await self.clients.claim();
   })());
 });
