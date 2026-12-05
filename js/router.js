@@ -59,6 +59,12 @@ export function mount(node) { view = node; }
 export function render() {
   const loc = parse();
   if(loc.path==="/checkin"){loc.path="/fashion";history.replaceState(null,"","#/fashion");}
+  const alias={"/menu":"/cafe","/account":"/profile"}[loc.path];
+  if(alias || (loc.path.startsWith("/fashion/") && !["/fashion/hoodie","/fashion/tee"].includes(loc.path))){
+    loc.path=alias||"/fashion";
+    const q=new URLSearchParams(loc.params).toString();
+    history.replaceState(null,"","#"+loc.path+(q?"?"+q:""));
+  }
   const found = match(loc.path) || match("/");
   if (!found) return;
   const prev = current;
@@ -77,7 +83,7 @@ export function render() {
   // Restore where they were, but only when coming back to a route — a fresh
   // push should always land at the top.
   const saved = offsets.get(loc.path);
-  const returning = prev && prev.path !== loc.path && saved !== undefined;
+  const returning = !loc.path.startsWith("/fashion/") && prev && prev.path !== loc.path && saved !== undefined;
   if(!loc.params.cat) requestAnimationFrame(() => window.scrollTo(0, returning ? saved : 0));
 
   onChange?.(current);

@@ -90,7 +90,7 @@ def main():
         check("app bar present", page.locator(".appbar").count() == 1)
 
         labels = page.eval_on_selector_all(".tab__label", "ns => ns.map(n => n.textContent)")
-        check("four named tabs", labels == ["Home", "Menu", "Fashion", "Account"], str(labels))
+        check("four named tabs", labels == ["Home", "Cafe", "Fashion", "Profile"], str(labels))
 
         # --------------------------------------------------- opening sequence
         # Over the network the document takes longer to parse than it does
@@ -172,15 +172,15 @@ def main():
         settle(page)
 
         # ---------------------------------------------------------- menu
-        page.locator(".tab", has_text="Menu").click()
+        page.locator(".tab", has_text="Cafe").click()
         settle(page, 600)
-        check("menu route", page.evaluate("location.hash") == "#/menu")
+        check("menu route", page.evaluate("location.hash") == "#/cafe")
         check("menu tab selected",
               page.get_attribute(".tab:nth-child(3)", "aria-selected") == "true")
         check("pill moved to menu", page.evaluate(
             "const p=document.querySelector('.tabbar__pill');"
             "const t=document.querySelectorAll('.tab')[1];"
-            "Math.abs(parseFloat(p.style.transform.replace(/[^\\d.-]/g,'')) - t.offsetLeft) < 2"))
+            "Math.abs(p.getBoundingClientRect().left - t.getBoundingClientRect().left) < 2"))
         rows = page.locator(".mrow").count()
         check("every item rendered", rows >= 28, f"{rows} rows")
         check("category chips", page.locator(".chip").count() == 6)
@@ -253,10 +253,14 @@ def main():
         page.locator(".tab",has_text="Fashion").click()
         settle(page,700)
         check("fashion route",page.evaluate("location.hash")=="#/fashion")
+        check("two product pages", page.locator(".piece").count()==2)
+        page.locator(".piece").first.click()
         page.wait_for_selector(".port.ready canvas")
-        for i in [0,1,2,3,2,1,0]:
+        check("hoodie deep link", page.evaluate("location.hash")=="#/fashion/hoodie")
+        check("Fashion stays selected",page.locator(".tab").nth(2).get_attribute("aria-selected")=="true")
+        for i in [0,1,2,3,4,3,2,1,0]:
             page.evaluate(f"scrollTo(0,{i}*.6*innerHeight)")
-            settle(page,850)
+            settle(page,1220)
             check(f"chapter {i}", page.locator(".step").nth(i).get_attribute("aria-current")=="true")
             check(f"plate {i}",page.locator(".plate").nth(i).evaluate("n=>n.naturalWidth>0 && +n.style.opacity===1"))
         page.locator(".lang").click()
@@ -336,9 +340,9 @@ def main():
         check("re-order lands on the bag", page.evaluate("location.hash") == "#/bag")
 
         # ---------------------------------------------------------- account
-        page.locator(".tab", has_text="Account").click()
+        page.locator(".tab", has_text="Profile").click()
         settle(page, 700)
-        check("account route", page.evaluate("location.hash") == "#/account")
+        check("account route", page.evaluate("location.hash") == "#/profile")
         check("name carried over from checkout", "Ilya" in page.locator("#view").inner_text())
         check("order history listed", page.locator(".lrow", has_text="BL-").count() >= 1)
         check("visit history removed", page.locator(".person").count() == 0)
@@ -366,7 +370,7 @@ def main():
         check("profile edit saves", "Ilya Tabrizi" in page.locator("#view").inner_text())
 
         # the saved milk should now pre-select in the order sheet
-        goto(page, "/menu")
+        goto(page, "/cafe")
         page.locator(".mrow", has_text="Cappuccino").first.click()
         settle(page, 700)
         check("usual milk pre-selected", page.evaluate(
@@ -383,12 +387,12 @@ def main():
         check("unknown route falls back home", page.locator(".hero").count() == 1)
 
         # back navigation out of a pushed screen
-        goto(page, "/menu")
+        goto(page, "/cafe")
         page.locator(".gbtn[aria-label*='order']").click()
         settle(page, 600)
         page.locator(".appbar .gbtn[aria-label='Back']").click()
         settle(page, 600)
-        check("back returns to the previous tab", page.evaluate("location.hash") == "#/menu")
+        check("back returns to the previous tab", page.evaluate("location.hash") == "#/cafe")
 
         # -------------------------------------------------------- pwa bits
         man = json.loads(urllib.request.urlopen(BASE + "manifest.webmanifest").read())

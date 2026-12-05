@@ -44,7 +44,7 @@ export function orderView({ code }) {
 
   if (!order) {
     root.append(emptyState("That order is not on this device.",
-      el("button.btn.btn--primary", { type: "button", onclick: () => go("/menu") }, "Open the menu")));
+      el("button.btn.btn--primary", { type: "button", onclick: () => go("/cafe") }, "Open the menu")));
     return root;
   }
 
@@ -105,7 +105,7 @@ export function orderView({ code }) {
     }, "Order this again"),
     el("button.btn.btn--sm", {
       type: "button", style: { marginTop: "14px", width: "100%", color: "var(--grey-2)" },
-      onclick: () => go("/menu"),
+      onclick: () => go("/cafe"),
     }, "Back to the menu"),
   ));
 

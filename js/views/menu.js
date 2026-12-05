@@ -47,7 +47,7 @@ export function menuView(params = {}) {
 
   root.append(
     el("header.pad", { style: { paddingTop: "6px", paddingBottom: "18px" } },
-      el("h1.display", "Menu"),
+      el("h1.display", "Cafe"),
       el("p.body", { style: { marginTop: "8px" } },
         `Sample menu and prices. Kitchen closes at ${BUSINESS.kitchenLastOrder}.`)),
   );

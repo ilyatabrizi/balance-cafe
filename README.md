@@ -12,9 +12,9 @@ An installable English and Persian café demo with browser-local orders and a fa
 | Screen | What a customer can do |
 | --- | --- |
 | **Home** | See the room, whether it is open, this week's drinks, hours, directions, Instagram |
-| **Menu** | Six sections, 31 items, sticky section rail. Tap anything to open its order sheet — size, milk, strength, a note for the bar, quantity |
-| **Fashion** | Scroll from hoodie to tee, into the fabric and back out to the chrome figure |
-| **Account** | Local profile, order history, milk preference and install prompt |
+| **Cafe** | Six sections, 31 items, sticky section rail. Tap anything to open its order sheet — size, milk, strength, a note for the bar, quantity |
+| **Fashion** | Browse two garments, turn either piece, view embroidery and fit, and save a preferred size to Profile |
+| **Profile** | Local profile, order history, milk preference and install prompt |
 | **Bag and order** | Customize and save a demo order for a table or pickup, view its code and reorder |
 
 No orders reach the café. No payment is taken. Menu items and prices are illustrative.
@@ -103,10 +103,11 @@ Adding a photo: drop the file in `scripts/` as `src-<name>.jpg`, add a line to
 
 ## Fashion
 
-Four generated concept images in `assets/wear` include the café’s tilted L.
-The sticky stage follows native scrolling. Chapter buttons and reduced-motion
-mode give direct access to all four scenes. Old check-in URLs redirect here.
-The legacy modules and local data fields are retained for compatibility.
+The catalog at `#/fashion` links to `#/fashion/hoodie` and `#/fashion/tee`.
+Each uses generated studio views, a shared embroidery macro and a chrome fit image.
+Scroll, tap the five chapter controls or drag the first three views to turn.
+Sizes are illustrative preferences in local profile storage. No stock or apparel checkout.
+Legacy menu, account and check-in links redirect to Cafe, Profile and Fashion.
 
 ## Tests
 

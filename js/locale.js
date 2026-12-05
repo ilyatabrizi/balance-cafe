@@ -1,4 +1,5 @@
 const copy={
+ "Cafe":"کافه", "Profile":"پروفایل",
   "Espresso": "اسپرسو",
   "Filter & Cold": "دمی و سرد",
   "Not Coffee": "نوشیدنی‌های دیگر",

@@ -3,7 +3,7 @@
    photography are precached and served cache-first. HTML goes to the network
    first so a redeploy is picked up on the next visit, not the one after. */
 
-const VERSION = "balance-v6";
+const VERSION = "balance-v7";
 const SHELL = `${VERSION}-shell`;
 const MEDIA = `${VERSION}-media`;
 
@@ -29,7 +29,9 @@ const PRECACHE = [
   "./js/views/home.js",
   "./js/views/menu.js",
   "./js/views/item.js",
-  "./js/views/fashion.js",
+  "./js/views/fashion.js","./js/views/collection.js",
+  "./assets/wear/hoodie-fit.webp","./assets/wear/campaign.webp",
+  ...["hoodie","tee"].flatMap(id=>[1,2,3,4,"cover"].map(k=>"./assets/wear/"+id+"-"+k+".webp")),
   "./js/views/bag.js",
   "./js/views/order.js",
   "./js/views/account.js",

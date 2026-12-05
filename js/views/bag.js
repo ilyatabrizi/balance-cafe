@@ -19,7 +19,7 @@ export function bagView() {
   if (!state.bag.length) {
     root.append(emptyState(
       "Nothing in the bag yet.",
-      el("button.btn.btn--primary", { type: "button", onclick: () => go("/menu") }, "Open the menu"),
+      el("button.btn.btn--primary", { type: "button", onclick: () => go("/cafe") }, "Open the menu"),
     ));
     return root;
   }
@@ -207,7 +207,7 @@ export function bagView() {
       onclick: () => {
         clearBag();
         toast("Bag cleared", "trash");
-        go("/menu");
+        go("/cafe");
       },
     }, "Empty the bag"),
   ));

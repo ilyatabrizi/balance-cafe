@@ -1,3 +1,4 @@
+import {savedStyles} from "./collection.js";
 import {t as translate} from "../locale.js";
 // Account. Your details, your orders, your visits — held on this device only.
 // Deliberately no points, no tiers, no stamps: the client asked for a café app,
@@ -83,7 +84,7 @@ export function accountView() {
   const paintHead = () => {
     const p = get().profile;
     head.replaceChildren(
-      el("h1.display", "Account"),
+      el("h1.display", "Profile"),
       el("div.row", { style: { marginTop: "22px", gap: "14px" } },
         el("div.avatar", { style: { width: "56px", height: "56px", fontSize: "17px" } },
           p.name ? initials(p.name) : icon("account")),
@@ -96,7 +97,7 @@ export function accountView() {
     );
   };
   paintHead();
-  root.append(head);
+  root.append(head,savedStyles());
 
   /* ------------------------------------------------------------- install */
   if (!isStandalone()) {

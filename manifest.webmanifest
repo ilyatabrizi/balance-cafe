@@ -30,7 +30,7 @@
     { "src": "assets/icons/icon-mono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "monochrome" }
   ],
   "shortcuts": [
-    { "name": "Menu",     "short_name": "Menu",     "url": "./index.html#/menu",
+    { "name": "Cafe",     "short_name": "Cafe",     "url": "./index.html#/cafe",
       "icons": [{ "src": "assets/icons/icon-96.png", "sizes": "96x96" }] },
     { "name": "Fashion", "short_name": "Fashion", "url": "./index.html#/fashion",
       "icons": [{ "src": "assets/icons/icon-96.png", "sizes": "96x96" }] },

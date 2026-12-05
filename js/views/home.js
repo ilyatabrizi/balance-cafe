@@ -33,13 +33,13 @@ export function homeView() {
       el("div.hero__body",
         logo("hero__mark"),
         el("p.hero__tag", BUSINESS.tagline),
-        el("div", { style: { marginTop: "18px" } }, statusPill()),el("button.heroLink",{onclick:()=>go("/menu")},"Browse menu",icon("chev"))),
+        el("div", { style: { marginTop: "18px" } }, statusPill()),el("button.heroLink",{onclick:()=>go("/cafe")},"Browse menu",icon("chev"))),
     ),
   );
 
   root.append(el("div.pad",el("button.collection", {onclick:()=>go("/fashion")},
     el("div",el("small","Balance / 01"),el("strong","Explore the collection"),el("span","↗")),
-    el("img",{src:"assets/wear/3.webp",alt:"On chrome"}))));
+    el("img",{src:"assets/wear/campaign.webp",alt:"On chrome"}))));
   /* ------------------------------------------------------- featured */
   const feats = featured();
   root.append(
@@ -47,7 +47,7 @@ export function homeView() {
       el("div.pad", sectionHead("Made this week",
         el("button.caption", {
           type: "button", style: { fontWeight: "500", color: "var(--ink)" },
-          onclick: () => go("/menu"),
+          onclick: () => go("/cafe"),
         }, "Full menu"))),
       el("div.rail", feats.map(featureCard)),
     ),
@@ -59,7 +59,7 @@ export function homeView() {
     el("section.section.pad",
       el("button.tile.press", {
         type: "button", style: { width: "100%", display: "block", aspectRatio: "1 / 1" },
-        onclick: () => { haptic(6); go("/menu?cat=breakfast"); },
+        onclick: () => { haptic(6); go("/cafe?cat=breakfast"); },
         "aria-label": "See the breakfast menu",
       }, photo("assets/photos/omelet-plated.jpg", "Tomato omelet at Balance")),
       el("div", { style: { marginTop: "18px" } },
@@ -69,7 +69,7 @@ export function homeView() {
           + "The omelet is the one people come back for."),
         el("button.btn.btn--ghost", {
           type: "button", style: { marginTop: "18px" },
-          onclick: () => go("/menu?cat=breakfast"),
+          onclick: () => go("/cafe?cat=breakfast"),
         }, "See breakfast", icon("chev"))),
     ),
   );

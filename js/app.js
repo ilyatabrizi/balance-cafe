@@ -1,14 +1,14 @@
+import {collectionView} from "./views/collection.js";
 import {t,fa,toggleLanguage} from "./locale.js";
 // Boot, chrome, and wiring. The shell owns three fixed pieces: the translucent
 // app bar, the floating glass tab bar, and the order dock that rises above it.
 
 // First import: the opening animation starts before anything else is wired.
 import { appIsReady } from "./boot.js";
-import { el, clear, haptic, money, plural, debounce } from "./util.js";
+import { el, clear, haptic, money, plural } from "./util.js";
 import { icon } from "./icons.js";
 import { BUSINESS } from "./config.js";
 import { loadMarks } from "./ui.js";
-import { spring } from "./motion.js";
 import * as store from "./store.js";
 import * as router from "./router.js";
 import { homeView } from "./views/home.js";
@@ -20,9 +20,9 @@ import { orderView } from "./views/order.js";
 
 const TABS = [
   { path: "/",        icon: "home",    label: "Home",     title: BUSINESS.name },
-  { path: "/menu",    icon: "menu",    label: "Menu",     title: "Menu" },
+  { path: "/cafe",    icon: "cup",    label: "Cafe",     title: "Cafe" },
   { path: "/fashion", icon: "fashion", label: "Fashion", title: "Fashion" },
-  { path: "/account", icon: "account", label: "Account",  title: "Account" },
+  { path: "/profile", icon: "account", label: "Profile",  title: "Profile" },
 ];
 
 // Routes that are pushed on top of a tab rather than being one.
@@ -73,30 +73,11 @@ const tabNodes = TABS.map((t) =>
 const tabbar = el("nav.tabbar", { role: "tablist", "aria-label": "Sections" },
   pill, ...tabNodes);
 
-let pillAnim = null;
-let pillReady = false;
-
-function movePill(index, { animate = true } = {}) {
-  const node = tabNodes[index];
-  if (!node || !node.offsetWidth) return;
-  const left = node.offsetLeft;
-  const width = node.offsetWidth;
-  pill.style.width = `${width}px`;
-
-  if (!animate || !pillReady) {
-    pillAnim?.stop(); pillAnim=null;
-    pill.style.transform = `translateX(${left}px)`;
-    pillReady = true;
-    return;
-  }
-  const currentX = pillAnim ? pillAnim.value()
-    : (parseFloat(pill.style.transform.replace(/[^\d.-]/g, "")) || 0);
-  pillAnim?.stop();
-  // A tab change carries no gesture momentum, so it settles without overshoot.
-  pillAnim = spring({
-    from: currentX, to: left, damping: 1, response: 0.34,
-    onFrame: (x) => { pill.style.transform = `translateX(${x}px)`; },
-  });
+// Percentage transforms track the tab width throughout a collapse,
+ // including when a tab tap interrupts the resize.
+function movePill(index){
+  pill.hidden=index<0;
+  if(index>=0) pill.style.transform="translateX("+100*(fa?3-index:index)+"%)";
 }
 
 /* ----------------------------------------------------------- order dock */
@@ -111,7 +92,7 @@ const dock = el("button.dock", {
 function paintDock() {
   const n = store.bagCount();
   const onBag = router.currentPath() === "/bag";
-  const show = n > 0 && !onBag && router.currentPath() !== "/fashion";
+  const show = n > 0 && !onBag && !router.currentPath().startsWith("/fashion");
   dock.dataset.open = show ? "1" : "0";
   shell.dataset.dock = show ? "1" : "0";
   dock.setAttribute("aria-hidden", show ? "false" : "true");
@@ -128,12 +109,13 @@ function paintDock() {
 
 /* ------------------------------------------------------------- chrome sync */
 
+function tabIndex(){return TABS.findIndex(t=>t.path===router.currentPath().replace(/^\/fashion\/.+$/, "/fashion"))}
 function syncChrome(loc) {
   const path = loc.path;
-  const index = TABS.findIndex((t) => t.path === path);
+  const index = tabIndex();
 
   tabNodes.forEach((n, i) => n.setAttribute("aria-selected", String(i === index)));
-  if (index >= 0) movePill(index);
+  movePill(index);
 
   const stackKey = Object.keys(STACK_TITLES).find((k) => path.startsWith(k));
   const title = index >= 0 ? TABS[index].title : (stackKey ? STACK_TITLES[stackKey] : BUSINESS.name);
@@ -143,7 +125,8 @@ function syncChrome(loc) {
 
   // A pushed screen gets a back button where the tabs get nothing.
   clear(barLeft);
-  shell.classList.toggle("wearing", index===2);
+  shell.classList.toggle("wearing",path.startsWith("/fashion/"));
+  shell.classList.toggle("listing",path==="/fashion");
   tabbar.classList.remove("mini");
   if(index>=0) barLeft.append(el("button.gbtn.lang", {
     type:"button",lang:fa?"en":"fa","aria-label":fa?"English":"فارسی",
@@ -190,9 +173,10 @@ async function boot() {
 
   router.mount(view);
   router.route("/", homeView);
-  router.route("/menu", menuView);
-  router.route("/fashion", fashionView);
-  router.route("/account", accountView);
+  router.route("/cafe", menuView);
+  router.route("/fashion", collectionView);
+  router.route("/fashion/:id", fashionView);
+  router.route("/profile", accountView);
   router.route("/bag", bagView);
   router.route("/order/:code", orderView);
   router.onNavigate(syncChrome);
@@ -205,27 +189,9 @@ async function boot() {
   });
 
   window.addEventListener("scroll", onScroll, { passive: true });
-  window.addEventListener("resize", debounce(() => {
-    const i = TABS.findIndex((t) => t.path === router.currentPath());
-    if (i >= 0) movePill(i, { animate: false });
-  }, 120));
-
   paintBagBadge();
   onScroll();
-  new ResizeObserver(()=>{
-    const i=TABS.findIndex(tab=>tab.path===router.currentPath());
-    if(i>=0)movePill(i,{animate:false});
-  }).observe(tabbar);
   router.start();
-
-  // Fonts settle after first paint; re-measure so the pill is never half a
-  // pixel off the tab it is meant to be under.
-  const settle = () => {
-    const i = TABS.findIndex((t) => t.path === router.currentPath());
-    if (i >= 0) movePill(i, { animate: false });
-  };
-  requestAnimationFrame(settle);
-  document.fonts?.ready.then(settle);
 
   appIsReady();
 }
